@@ -10,9 +10,12 @@ GOIMPORTS   := $(BIN)/goimports
 GOLANGCI_LINT_VERSION ?= v2.14.0
 # Pinned goimports (golang.org/x/tools); bump if `make fmt` fails or is incompatible with go.mod Go version.
 GOIMPORTS_VERSION ?= v0.50.0
+# Pinned govulncheck (golang.org/x/vuln) for `make vuln`; it fetches the vulnerability database fresh on every run.
+# It runs on go.mod's toolchain line, not the go 1.21 floor: the standard library it scans is the one logging builds with.
+GOVULNCHECK_VERSION ?= v1.10.0
 
 # golangci-lint must be built with Go >= go.mod; auto follows deps' older go version, so pin to module Go.
-# Prefer explicit `toolchain` directive (e.g. go1.27.2); `go 1.26` alone is not a valid GOTOOLCHAIN value.
+# Prefer explicit `toolchain` directive (e.g. go1.27.5); `go 1.26` alone is not a valid GOTOOLCHAIN value.
 GO_MOD_VERSION := $(shell grep -E '^go ' go.mod | head -1 | awk '{print $$2}')
 TOOLCHAIN_FROM_MOD := $(shell grep -E '^toolchain ' go.mod | head -1 | awk '{print $$2}')
 TOOLCHAIN_FOR_TOOLS ?= $(if $(TOOLCHAIN_FROM_MOD),$(TOOLCHAIN_FROM_MOD),go$(GO_MOD_VERSION))
@@ -23,7 +26,7 @@ OPEN ?= $(shell command -v xdg-open 2>/dev/null || echo "open")
 .PHONY: help check \
         setup \
         test test\:cover \
-        lint lint\:fix fmt vet \
+        lint lint\:fix fmt vet vuln \
         mod\:tidy mod\:verify \
         clean clean\:cache clean\:all \
         versions
@@ -103,6 +106,9 @@ fmt: ## Format with goimports (gofmt + import fixes; -l lists changed files, -w 
 
 vet: ## Run go vet
 	go vet ./...
+
+vuln: ## Scan the Go standard library for known vulnerabilities (govulncheck)
+	GOTOOLCHAIN=$(TOOLCHAIN_FOR_TOOLS) go run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION) ./...
 
 #------------------------------------------------------------------------------
 # Module

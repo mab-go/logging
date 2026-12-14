@@ -49,7 +49,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
-      # Without this, go1.21 switches to go.mod's toolchain (go1.27.2) and the floor goes untested.
+      # Without this, go1.21 switches to go.mod's toolchain (go1.27.5) and the floor goes untested.
       GOTOOLCHAIN: local
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

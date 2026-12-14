@@ -63,7 +63,8 @@ go.mod                — module github.com/mab-go/logging; go 1.21; no deps
 README.md             — usage doc with paste-ready snippet
 LICENSE               — MIT
 Makefile              — build/test/lint targets (run 'make help' to see all)
-.github/workflows/    — CI: check (make targets + coverage), go1.21 floor; release
+.github/workflows/    — CI: check (make targets + coverage), go1.21 floor; govulncheck
+                        (push, PR, weekly); release
 .golangci.yaml        — golangci-lint v2 config
 codecov.yml           — informational coverage status (non-blocking)
 .editorconfig         — tabs for Go/Makefile, 2-space for everything else
@@ -229,19 +230,22 @@ Treat any change as incomplete until **`make check`** passes (`mod:verify`,
 | `make fmt`        | goimports formatting                                    |
 | `make vet`        | `go vet ./...`                                          |
 | `make setup`      | install golangci-lint, goimports into `./bin`           |
+| `make vuln`       | govulncheck on go.mod's toolchain Go (needs network)    |
 | `make test:cover` | coverage report, opens HTML locally                     |
 | `make help`       | full target list with descriptions                      |
 
 Tool versions are pinned in the Makefile (golangci-lint v2.14.0, goimports
-v0.50.0). If `make lint` surfaces findings, fix the code rather than relaxing
-the config.
+v0.50.0, govulncheck v1.10.0). If `make lint` surfaces findings, fix the code
+rather than relaxing the config.
 
 Complexity limits run inside `make lint`: gocyclo 10 and cyclop 12 (tests
 included), plus gocognit and nestif (tests exempt). A `//nolint` must name its
 linter and give a reason (`//nolint:paralleltest // mutates exitFunc`).
 
 CI runs the same targets (`make setup`, then `mod:verify vet lint` and
-`test:cover`), so tool versions are pinned only in the Makefile. Workflow
+`test:cover`), so tool versions are pinned only in the Makefile. A separate
+`govulncheck` workflow runs `make vuln` on push, on pull requests and weekly,
+so a new advisory fails a run without waiting for a change. Workflow
 actions are pinned by commit SHA with the version in a trailing comment
 (`@<sha> # v7.0.1`); bump both together.
 
@@ -260,10 +264,12 @@ actions are pinned by commit SHA with the version in a trailing comment
   functions for godoc, plus a snippet in the README.
 - **Go 1.21 floor.** Do not raise the `go` directive without a concrete reason;
   the floor exists to maximize consumer compatibility. Note that `go.mod` also
-  carries a `toolchain go1.27.2` directive — this is **dev-time only** and does
+  carries a `toolchain go1.27.5` directive — this is **dev-time only** and does
   not constrain consumers. It exists because the pinned `golangci-lint` v2.14.0
   and `goimports` v0.50.0 require Go ≥ 1.26 to build; if you bump them and they
   relax that requirement, the `toolchain` directive can be lowered or removed.
+  It is also the Go that `make vuln` scans, so keep it on a patched release:
+  when govulncheck flags the standard library, raise it to the fixed version.
   CI's `floor` job (go1.21 floor) runs `make vet test` on go1.21.13 with
   `GOTOOLCHAIN=local`, so the floor is tested, not just declared.
 
